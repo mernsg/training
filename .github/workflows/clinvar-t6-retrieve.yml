@@ -1,0 +1,31 @@
+name: Retrieve ClinVar executed notebook
+on:
+  push:
+    paths:
+      - '.github/workflows/clinvar-t6-retrieve.yml'
+permissions:
+  actions: read
+  contents: read
+jobs:
+  retrieve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: clinvar-tp53-notebook
+          run-id: '51227552928'
+          github-token: ${{ github.token }}
+          path: output
+      - name: Encode executed notebook for transfer
+        run: |
+          python - <<'PY'
+          import gzip,base64,hashlib
+          from pathlib import Path
+          p=Path('output/ClinVar_TP53_executado.ipynb')
+          data=p.read_bytes()
+          print('T6_SHA256:',hashlib.sha256(data).hexdigest())
+          b=base64.b64encode(gzip.compress(data)).decode()
+          for i in range(0,len(b),2048):
+              print('T6_B64_%04d:' % (i//2048) + b[i:i+2048])
+          PY
